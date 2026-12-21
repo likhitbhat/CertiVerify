@@ -74,7 +74,7 @@ describe('Auth & Public Verification Flows', () => {
     fireEvent.change(screen.getByLabelText(/Email Address/i), {
       target: { value: 'wrong@certiverify.com' },
     });
-    fireEvent.change(screen.getByLabelText(/Password/i), {
+    fireEvent.change(screen.getByLabelText(/^Password$/i), {
       target: { value: 'WrongPass1' },
     });
     fireEvent.click(screen.getByRole('button', { name: /Sign In/i }));
@@ -97,7 +97,7 @@ describe('Auth & Public Verification Flows', () => {
     fireEvent.change(screen.getByLabelText(/Email Address/i), {
       target: { value: 'admin@certiverify.com' },
     });
-    fireEvent.change(screen.getByLabelText(/Password/i), {
+    fireEvent.change(screen.getByLabelText(/^Password$/i), {
       target: { value: 'Admin@123' },
     });
     fireEvent.click(screen.getByRole('button', { name: /Sign In/i }));
@@ -109,6 +109,20 @@ describe('Auth & Public Verification Flows', () => {
       );
       expect(mockPush).toHaveBeenCalledWith('/dashboard');
     });
+  });
+
+  it('toggles password visibility on LoginPage', () => {
+    render(<LoginPage />);
+    const passwordInput = screen.getByLabelText(/^Password$/i) as HTMLInputElement;
+    expect(passwordInput.type).toBe('password');
+
+    const toggleBtn = screen.getByRole('button', { name: /Show password/i });
+    fireEvent.click(toggleBtn);
+    expect(passwordInput.type).toBe('text');
+
+    const hideBtn = screen.getByRole('button', { name: /Hide password/i });
+    fireEvent.click(hideBtn);
+    expect(passwordInput.type).toBe('password');
   });
 
   it('validates weak password on RegisterPage and offers only Student and Verifier options', async () => {
