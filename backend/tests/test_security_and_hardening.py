@@ -227,5 +227,9 @@ def test_production_settings_validation():
         DATABASE_URL="postgres://u:p@localhost:5432/db",
         CORS_ORIGINS=["https://verify.example.edu"],
     )
-    assert valid_prod.DATABASE_URL == "postgresql://u:p@localhost:5432/db"
+    assert valid_prod.DATABASE_URL == "postgresql+psycopg2://u:p@localhost:5432/db"
+    assert (
+        Settings(DATABASE_URL="postgresql+psycopg://u:p@localhost:5432/db").DATABASE_URL
+        == "postgresql+psycopg2://u:p@localhost:5432/db"
+    )
     valid_prod.validate_production_settings()

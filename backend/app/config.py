@@ -66,8 +66,14 @@ class Settings(BaseSettings):
     @field_validator("DATABASE_URL", mode="before")
     @classmethod
     def normalize_database_url(cls, v: str) -> str:
-        if isinstance(v, str) and v.startswith("postgres://"):
-            return "postgresql://" + v[len("postgres://"):]
+        if not isinstance(v, str):
+            return v
+        if v.startswith("postgres://"):
+            return "postgresql+psycopg2://" + v[len("postgres://"):]
+        if v.startswith("postgresql+psycopg://"):
+            return "postgresql+psycopg2://" + v[len("postgresql+psycopg://"):]
+        if v.startswith("postgresql://"):
+            return "postgresql+psycopg2://" + v[len("postgresql://"):]
         return v
 
     @field_validator("CORS_ORIGINS", mode="before")
