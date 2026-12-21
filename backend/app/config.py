@@ -57,6 +57,12 @@ class Settings(BaseSettings):
         r"C:\Program Files\Tesseract-OCR\tesseract.exe" if os.name == "nt" else "/usr/bin/tesseract",
     )
 
+    # Optional Startup Seeding (for PaaS tiers without interactive shell, e.g. Render Free)
+    BOOTSTRAP_ADMIN_EMAIL: Optional[str] = None
+    BOOTSTRAP_ADMIN_PASSWORD: Optional[str] = None
+    BOOTSTRAP_ADMIN_NAME: str = "System Administrator"
+    AUTO_SEED_DEMO_DATA: bool = False
+
     # CORS (Explicit trusted origins only; no wildcard with credentials)
     CORS_ORIGINS: List[str] = [
         "http://localhost:3000",

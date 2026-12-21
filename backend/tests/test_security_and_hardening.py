@@ -233,3 +233,28 @@ def test_production_settings_validation():
         == "postgresql+psycopg2://u:p@localhost:5432/db"
     )
     valid_prod.validate_production_settings()
+
+
+def test_bootstrap_initial_admin_idempotent(client, db_session, seed_test_data, monkeypatch):
+    from sqlalchemy.orm import sessionmaker
+    from app import main as app_main
+    from app.models.user import User, UserRole
+
+    TestSession = sessionmaker(autocommit=False, autoflush=False, bind=db_session.get_bind())
+    monkeypatch.setattr(app_main, "SessionLocal", TestSession)
+    monkeypatch.setattr(app_main.settings, "AUTO_SEED_DEMO_DATA", False)
+    monkeypatch.setattr(app_main.settings, "BOOTSTRAP_ADMIN_EMAIL", "boot_admin@certiverify.com")
+    monkeypatch.setattr(app_main.settings, "BOOTSTRAP_ADMIN_PASSWORD", "BootAdmin123!")
+    monkeypatch.setattr(app_main.settings, "BOOTSTRAP_ADMIN_NAME", "Bootstrapped Admin")
+
+    app_main._bootstrap_and_optional_seed()
+    app_main._bootstrap_and_optional_seed()  # second run must be idempotent
+
+    db = TestSession()
+    try:
+        admins = db.query(User).filter(User.email == "boot_admin@certiverify.com").all()
+        assert len(admins) == 1
+        assert admins[0].role == UserRole.ADMIN
+        assert admins[0].is_active is True
+    finally:
+        db.close()

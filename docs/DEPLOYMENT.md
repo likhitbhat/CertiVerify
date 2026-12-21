@@ -45,7 +45,10 @@ Terminate HTTPS in Nginx, Caddy, or a cloud load balancer in front of `frontend:
    - Create a Blueprint from `https://github.com/likhitbhat/CertiVerify` (uses `render.yaml`).
    - Provision `certiverify-db` (PostgreSQL) and `certiverify-api` (Docker web service using `backend/Dockerfile`).
    - Set `FRONTEND_BASE_URL` and `CORS_ORIGINS` to your production Vercel URL (`https://your-app.vercel.app`).
-   - Optional initial demo seed (run once in Render Shell): `python sample_data/seed_db.py`.
+   - Wait until `https://<your-service>.onrender.com/health` returns `{"status":"online","database":"connected"}`.
+   - **Initial Admin / Demo Seed (Render Free Tier without Shell):** In Render → `certiverify-api` → **Environment**, either:
+     - Set `BOOTSTRAP_ADMIN_EMAIL` and `BOOTSTRAP_ADMIN_PASSWORD` (recommended for real production) to create your admin login on startup, **or**
+     - Set `AUTO_SEED_DEMO_DATA=true` temporarily to load starter institutions/certificates/demo accounts, then remove it or set `false` after first boot.
 2. **Frontend on Vercel (`frontend/` root directory)**:
    - Set `BACKEND_INTERNAL_URL` to your Render service URL (`https://certiverify-api.onrender.com`) so Next.js proxies `/api/*` same-origin over HTTPS (preserving `HttpOnly` auth cookies).
    - Set `NEXT_PUBLIC_SITE_URL` to your production Vercel URL (`https://your-app.vercel.app`).

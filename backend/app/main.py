@@ -5,8 +5,10 @@ from fastapi.middleware.cors import CORSMiddleware
 from fastapi.middleware.gzip import GZipMiddleware
 from fastapi.responses import JSONResponse
 from sqlalchemy import inspect, text
+from sqlalchemy.exc import IntegrityError
 
 from app.config import settings
+from app.core.security import get_password_hash
 from app.database import Base, SessionLocal, engine
 import app.models  # noqa: F401 - Register all models for Base.metadata
 from app.models.certificate import TrustedCertificate
@@ -108,11 +110,60 @@ def _ensure_runtime_schema_and_backfill() -> None:
         db.close()
 
 
+def _bootstrap_and_optional_seed() -> None:
+    """Safely bootstraps an initial admin or optional demo data when configured via env."""
+    if not settings.AUTO_SEED_DEMO_DATA and not (
+        settings.BOOTSTRAP_ADMIN_EMAIL and settings.BOOTSTRAP_ADMIN_PASSWORD
+    ):
+        return
+
+    is_postgres = not settings.DATABASE_URL.startswith("sqlite")
+    lock_conn = engine.connect() if is_postgres else None
+    try:
+        if lock_conn is not None:
+            lock_conn.execute(text("SELECT pg_advisory_lock(948201)"))
+
+        if settings.AUTO_SEED_DEMO_DATA:
+            from sample_data.seed_db import seed_database
+            seed_database()
+
+        if settings.BOOTSTRAP_ADMIN_EMAIL and settings.BOOTSTRAP_ADMIN_PASSWORD:
+            admin_email = settings.BOOTSTRAP_ADMIN_EMAIL.strip().lower()
+            db = SessionLocal()
+            try:
+                existing = db.query(User).filter(User.email == admin_email).first()
+                if not existing:
+                    db.add(
+                        User(
+                            email=admin_email,
+                            full_name=settings.BOOTSTRAP_ADMIN_NAME.strip() or "System Administrator",
+                            hashed_password=get_password_hash(settings.BOOTSTRAP_ADMIN_PASSWORD),
+                            role=UserRole.ADMIN,
+                            organization="CertiVerify Administration",
+                            approval_status="APPROVED",
+                            is_active=True,
+                        )
+                    )
+                    db.commit()
+                    logger.info("Bootstrapped initial ADMIN account: %s", admin_email)
+            except IntegrityError:
+                db.rollback()
+            finally:
+                db.close()
+    finally:
+        if lock_conn is not None:
+            try:
+                lock_conn.execute(text("SELECT pg_advisory_unlock(948201)"))
+            finally:
+                lock_conn.close()
+
+
 @asynccontextmanager
 async def lifespan(app_instance: FastAPI):
     settings.validate_production_settings()
     Base.metadata.create_all(bind=engine)
     _ensure_runtime_schema_and_backfill()
+    _bootstrap_and_optional_seed()
     yield
     engine.dispose()
 
