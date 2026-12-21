@@ -53,7 +53,8 @@ class Settings(BaseSettings):
 
     # OCR Settings
     TESSERACT_CMD: str = os.getenv(
-        "TESSERACT_CMD", r"C:\Program Files\Tesseract-OCR\tesseract.exe"
+        "TESSERACT_CMD",
+        r"C:\Program Files\Tesseract-OCR\tesseract.exe" if os.name == "nt" else "/usr/bin/tesseract",
     )
 
     # CORS (Explicit trusted origins only; no wildcard with credentials)
@@ -61,6 +62,13 @@ class Settings(BaseSettings):
         "http://localhost:3000",
         "http://127.0.0.1:3000",
     ]
+
+    @field_validator("DATABASE_URL", mode="before")
+    @classmethod
+    def normalize_database_url(cls, v: str) -> str:
+        if isinstance(v, str) and v.startswith("postgres://"):
+            return "postgresql://" + v[len("postgres://"):]
+        return v
 
     @field_validator("CORS_ORIGINS", mode="before")
     @classmethod

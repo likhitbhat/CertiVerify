@@ -224,7 +224,8 @@ def test_production_settings_validation():
         ENVIRONMENT="production",
         DEBUG=False,
         SECRET_KEY="a" * 40,
-        DATABASE_URL="postgresql+psycopg2://u:p@localhost:5432/db",
+        DATABASE_URL="postgres://u:p@localhost:5432/db",
         CORS_ORIGINS=["https://verify.example.edu"],
     )
+    assert valid_prod.DATABASE_URL == "postgresql://u:p@localhost:5432/db"
     valid_prod.validate_production_settings()

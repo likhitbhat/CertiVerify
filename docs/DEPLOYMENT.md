@@ -39,3 +39,14 @@ Terminate HTTPS in Nginx, Caddy, or a cloud load balancer in front of `frontend:
 - **PostgreSQL**: Schedule encrypted daily `pg_dump -Fc certiverify > backup_$(date +%F).dump` snapshots plus WAL archiving; verify restores regularly with `pg_restore`.
 - **Uploaded Documents**: Back up the `uploads/` volume alongside database snapshots.
 - **SQLite (dev only)**: Stop writes or use `sqlite3 certiverify.db ".backup 'certiverify_backup.db'"`.
+
+## 6. Cloud Split Deployment: Render (Backend + PostgreSQL) & Vercel (Frontend)
+1. **Backend on Render (Blueprint via `render.yaml`)**:
+   - Create a Blueprint from `https://github.com/likhitbhat/CertiVerify` (uses `render.yaml`).
+   - Provision `certiverify-db` (PostgreSQL) and `certiverify-api` (Docker web service using `backend/Dockerfile`).
+   - Set `FRONTEND_BASE_URL` and `CORS_ORIGINS` to your production Vercel URL (`https://your-app.vercel.app`).
+   - Optional initial demo seed (run once in Render Shell): `python sample_data/seed_db.py`.
+2. **Frontend on Vercel (`frontend/` root directory)**:
+   - Set `BACKEND_INTERNAL_URL` to your Render service URL (`https://certiverify-api.onrender.com`) so Next.js proxies `/api/*` same-origin over HTTPS (preserving `HttpOnly` auth cookies).
+   - Set `NEXT_PUBLIC_SITE_URL` to your production Vercel URL (`https://your-app.vercel.app`).
+   - Trigger a production redeploy after updating `BACKEND_INTERNAL_URL` so `next.config.js` rewrites bake in the Render URL.
